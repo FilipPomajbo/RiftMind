@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="sk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiftMind Live</title>
+<style>
+:root{color-scheme:dark;font:18px system-ui;color:#edf5ff;background:#101522}
+main{max-width:560px;margin:12vh auto;padding:24px}
+#estimate{font-size:clamp(2rem,10vw,4rem);font-weight:700;color:#86dcff;min-height:1.2em}
+p{color:#bdc9da}
+</style>
+<main>
+<h1>RiftMind Live</h1>
+<p id="status" aria-live="polite">Pripájam sa…</p>
+<div id="estimate" aria-live="polite"></div>
+</main>
+<script>
+const statusLine = document.querySelector("#status");
+const estimate = document.querySelector("#estimate");
+const percent = new Intl.NumberFormat("sk-SK", {style:"percent", maximumFractionDigits:1});
+async function update() {
+  try {
+    const response = await fetch("/state");
+    if (!response.ok) throw new Error(response.status);
+    const state = await response.json();
+    estimate.textContent = state.status === "live" ? "Blue " + percent.format(state.blue) : "";
+    const seconds = Math.floor(state.seconds ?? 0);
+    const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    statusLine.textContent = {
+      waiting: "Čakám na zápas a dáta zo zberača.",
+      collecting: clock + " · Model počíta od 5:00 do 30:00.",
+      live: clock + " · Odhad výhry Blue",
+      ended: state.winner === 1 ? "Vyhral Blue." : "Vyhral Red.",
+    }[state.status];
+  } catch {
+    statusLine.textContent = "Lokálny server je nedostupný.";
+    estimate.textContent = "";
+  } finally {
+    setTimeout(update, 2000);
+  }
+}
+update();
+</script>
+</html>
